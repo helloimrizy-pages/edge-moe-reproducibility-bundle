@@ -1,0 +1,84 @@
+# configs/devices.yaml
+#
+# Per-device configuration. Selected via `run_benchmark.py --device {m2,jetson}`.
+# Values that vary across machines (binary path, thread count) live here so the
+# scripts stay device-agnostic.
+
+devices:
+
+  m2:
+    label: "MacBook Pro M2 Pro 16GB"
+    device_class: consumer
+    llamacpp_binary: "llama.cpp/build/bin/llama-cli"
+    threads: 6                # tuned for 10/12-core M2 Pro; sweep optional
+    gpu_layers: 99            # full Metal offload
+    energy_measurement: false # macOS power tooling is too noisy to defend; energy is reported on Jetson only
+    cooldown_between_reps_s: 0
+    extra_args: []            # any extra llama-cli flags
+
+  jetson:
+    label: "Jetson Orin Nano 8GB"
+    device_class: edge
+    llamacpp_binary: "llama.cpp/build/bin/llama-cli"
+    threads: 6                # 6 Cortex-A78AE cores
+    gpu_layers: 99            # full CUDA offload
+    energy_measurement: true  # tegrastats logged in parallel
+    tegrastats:
+      binary: "tegrastats"
+      interval_ms: 100        # ~10Hz sampling on SoC rails
+    cooldown_between_reps_s: 30  # mitigates thermal throttling (R6)
+    requires_power_mode: 0    # nvpmodel -m 0 (MAXN, 15W on Orin Nano)
+    requires_jetson_clocks: true
+    extra_args: []
+
+  # ---------------------------------------------------------------------
+  # Patched-binary profiles for the router-overhead measurement.
+  # ---------------------------------------------------------------------
+  # These point at the binary built from llama.cpp-patched/, which has the
+  # router-overhead instrumentation compiled in. The patched binary is
+  # ~10-15× slower on OLMoE (per-node sync) and is used ONLY for the
+  # router-overhead measurement runs. The unpatched profiles above remain
+  # the source of all headline throughput numbers.
+  #
+  # The runner sets LLAMA_ROUTER_OVERHEAD=1 via env when these profiles are
+  # in use (see run_benchmark.py).
+  m2_patched:
+    label: "MacBook Pro M2 Pro 16GB (router-overhead patched)"
+    device_class: consumer
+    llamacpp_binary: "llama.cpp-patched/build/bin/llama-cli"
+    threads: 6
+    gpu_layers: 99
+    energy_measurement: false
+    cooldown_between_reps_s: 0
+    extra_args: []
+    router_overhead: true        # consumed by run_benchmark.py to set env
+    patched: true
+
+  jetson_patched:
+    label: "Jetson Orin Nano 8GB (router-overhead patched)"
+    device_class: edge
+    llamacpp_binary: "llama.cpp-patched/build/bin/llama-cli"
+    threads: 6
+    gpu_layers: 99
+    energy_measurement: true
+    tegrastats:
+      binary: "tegrastats"
+      interval_ms: 100
+    cooldown_between_reps_s: 30
+    requires_power_mode: 0
+    requires_jetson_clocks: true
+    extra_args: []
+    router_overhead: true
+    patched: true
+
+  # Development-only. NEVER set as a measurement target.
+  spark:
+    label: "NVIDIA DGX Spark 128GB (development only)"
+    device_class: development
+    llamacpp_binary: "llama.cpp/build/bin/llama-cli"
+    threads: 8
+    gpu_layers: 99
+    energy_measurement: false
+    cooldown_between_reps_s: 0
+    extra_args: []
+    development_only: true

@@ -1,0 +1,321 @@
+# configs/prompts.yaml
+#
+# Twelve prompts spanning six categories. Distribution:
+#   3x general_qa (short)
+#   2x reasoning (1 short, 1 medium)
+#   2x coding (1 short, 1 medium)
+#   2x summarization (medium)
+#   2x long_context (long, 1000-1500 words)
+#   1x instruction_following (medium)
+#
+# Length labels are nominal:
+#   short  ~  50- 100 words
+#   medium ~ 300- 500 words
+#   long   ~1000-1500 words
+#
+# Long passages are synthetic and original to this repository. They are not
+# excerpts from any third-party text.
+
+inference_settings:
+  temperature: 0.0
+  top_p: 1.0
+  seed: 42
+  max_new_tokens: 256
+
+prompts:
+
+  # --- general_qa --------------------------------------------------------
+
+  - id: general_1
+    category: general_qa
+    length: short
+    text: |
+      Explain why recycling rules can differ between cities in simple terms.
+
+  - id: general_2
+    category: general_qa
+    length: short
+    text: |
+      In two short paragraphs, explain what a Mixture-of-Experts language model
+      is and how it differs from a standard "dense" Transformer model.
+
+  - id: general_3
+    category: general_qa
+    length: short
+    text: |
+      Describe three reasons why running a language model on a laptop or edge
+      device, instead of in the cloud, can be useful for everyday users.
+
+  # --- reasoning ---------------------------------------------------------
+
+  - id: reasoning_1
+    category: reasoning
+    length: short
+    text: |
+      A train leaves a station at 3:00 PM travelling east at 60 km/h. A second
+      train leaves the same station an hour later, travelling east at 90 km/h.
+      At what time does the second train catch up with the first? Show every
+      step of your reasoning, including the equations you set up.
+
+  - id: reasoning_2
+    category: reasoning
+    length: medium
+    text: |
+      A small city wants to deploy a Mixture-of-Experts language model on
+      municipal hardware to help citizens fill out forms in multiple languages.
+      Their procurement options are: (a) buy three high-end consumer laptops,
+      (b) buy one rack-mount server with a discrete GPU, or (c) buy six edge
+      developer kits with embedded GPUs and unified memory.
+
+      For each option, weigh latency, peak throughput, total upfront cost,
+      total energy cost over five years (assume eight productive hours per
+      working day, 250 working days per year), and resilience to a single
+      device failure. Conclude with a recommendation and the strongest
+      counter-argument someone could raise against your recommendation.
+
+  # --- coding ------------------------------------------------------------
+
+  - id: coding_1
+    category: coding
+    length: short
+    text: |
+      Write a Python function `summary_stats(values)` that takes a list of
+      numbers and returns a dictionary with the keys "mean", "median", and
+      "stdev". Use only the standard library. Add a short docstring and a
+      simple example call printing the result for `[1, 2, 3, 4, 5]`.
+
+  - id: coding_2
+    category: coding
+    length: medium
+    text: |
+      Write a Python script that reads a CSV file named `runs.csv` with the
+      columns `model`, `prompt_id`, `wall_time_s`, and `peak_rss_mb`, then
+      prints a small report grouped by `model` showing:
+        - the number of runs
+        - the mean and median of `wall_time_s`
+        - the maximum of `peak_rss_mb`
+      Use only the standard library (no pandas). Round numeric output to two
+      decimal places. The script should accept the CSV path on the command
+      line, defaulting to `runs.csv` if no argument is provided. Include a
+      basic argparse setup and a `main()` function guarded by
+      `if __name__ == "__main__":`.
+
+  # --- summarization -----------------------------------------------------
+
+  - id: summarization_1
+    category: summarization
+    length: medium
+    text: |
+      Summarize the following text in five bullet points, each at most one
+      sentence, in plain English suitable for a non-technical reader:
+
+      "Mixture-of-Experts (MoE) language models route each input token to a
+      small subset of expert sub-networks rather than running every parameter
+      for every token. This sparse activation can reduce the floating-point
+      operations a model must execute compared with a dense model of equal
+      total size. However, on devices with tight memory budgets, the full
+      parameter file must still be loaded into memory, and the routing
+      decision itself adds latency. As a result, the practical efficiency
+      benefit of MoE on consumer or edge hardware is not guaranteed and
+      depends on the device's memory, bandwidth, and quantization support."
+
+  - id: summarization_2
+    category: summarization
+    length: medium
+    text: |
+      You are an editor at a science magazine. The following passage is too
+      long for a sidebar. Rewrite it as a single, tight paragraph of at most
+      120 words, preserving the technical claims but trimming hedges and
+      filler:
+
+      "Recent work has begun to take seriously the idea that the constraints
+      of mobile and edge hardware are not merely a smaller version of the
+      constraints faced in datacenters, but a qualitatively different regime
+      that demands its own measurement methodology. While datacenter GPUs are
+      typically evaluated on metrics like FLOP utilization and per-token
+      throughput at large batch sizes, edge devices operate in conditions
+      where memory bandwidth, sustained thermal headroom, and energy per
+      inference are first-class concerns. A growing body of work is therefore
+      attempting to measure these quantities directly on representative
+      hardware, in conditions that approximate real deployment, rather than
+      relying on extrapolation from datacenter benchmarks."
+
+  # --- instruction_following --------------------------------------------
+
+  - id: instruction_1
+    category: instruction_following
+    length: medium
+    text: |
+      Produce exactly the following four outputs in order, separated by a
+      blank line:
+
+      1. A four-line haiku about edge computing.
+      2. A bash one-liner that finds every file ending in `.gguf` under the
+         current directory and prints its size in megabytes, sorted largest
+         first.
+      3. A JSON object with the keys "device", "throughput_tok_s", and
+         "peak_ram_gb", populated with example values for an edge device.
+      4. A single sentence stating which of the three outputs above was
+         hardest to write and why.
+
+      Do not output any preamble, headings, or numbering beyond what is
+      requested.
+
+  # --- long_context (~1000-1500 words each) -----------------------------
+
+  - id: long_1
+    category: long_context
+    length: long
+    text: |
+      Read the following passage carefully, then summarize it in five bullet
+      points and answer the two questions at the end.
+
+      ---
+
+      For most of the past decade, large language models were treated as a
+      datacenter problem. Researchers measured throughput in batches of
+      thousands of requests, used latency budgets that assumed networks of
+      tens or hundreds of high-bandwidth interconnect links, and reported
+      results on systems whose total power draw rivaled that of a small
+      industrial site. The constraints faced by an engineer trying to deploy
+      one of these models on a laptop, a phone, or a developer board were
+      treated as a downstream packaging problem rather than as a research
+      question in their own right. As models grew, this gap between where
+      models were evaluated and where they were eventually used widened. By
+      late 2024, a handful of research groups began arguing that the gap had
+      become large enough to constitute a separate field of study, with its
+      own metrics, its own benchmarks, and its own design assumptions.
+
+      The first axis along which the gap shows itself is memory. Datacenter
+      GPUs in the 80-gigabyte class can hold the full weights of even a large
+      model with room to spare for several active sequences worth of key-value
+      cache. A consumer laptop with 16 gigabytes of unified memory can hold
+      one of these models only if it is heavily quantized, and even then the
+      key-value cache for a long prompt may take a meaningful share of the
+      remaining budget. An edge developer board with 8 gigabytes is in a
+      different regime entirely: a model that occupies four gigabytes on disk
+      is already filling half of the usable budget once the operating system
+      and inference runtime are accounted for. Practical deployment on such
+      a device is less a question of whether the floating-point operations
+      fit within the time budget and more a question of whether the model can
+      be loaded at all without triggering an out-of-memory event.
+
+      The second axis is energy. In the datacenter, energy is a billing
+      concern that is amortized over many users. On a battery-powered device,
+      energy is the first-order constraint on user experience, and a model
+      that drains the battery in twenty minutes is not deployable regardless
+      of its accuracy. Energy is also a much harder quantity to measure than
+      throughput. Throughput can be derived from a wall-clock timer and a
+      token counter; energy requires either an external power meter or
+      instrumented power rails, and the values reported by software tools on
+      consumer devices are often inferred rather than measured. The result is
+      that energy claims for edge inference, when they appear in the
+      literature, are often grounded in datacenter assumptions that do not
+      transfer.
+
+      The third axis is sustained performance. A datacenter GPU is run inside
+      a thermally controlled rack with engineered airflow; it can hold its
+      peak frequency for as long as work is available. An edge device under
+      passive cooling will reach a thermal-throttle threshold within minutes
+      of a sustained workload and will then drop frequency, sometimes by a
+      large factor, until temperatures recover. A throughput number that
+      assumes peak frequency is therefore optimistic about the device's
+      sustained performance, and the gap between the two grows with workload
+      intensity.
+
+      Mixture-of-Experts architectures intersect these three axes in ways
+      that are not yet well understood. The promise of an MoE model is that
+      it activates only a small subset of its parameters per token, which
+      should reduce the floating-point operations executed and therefore the
+      energy and time spent per token. The full parameter file, however,
+      must still be resident in memory for routing to function, which means
+      that an MoE model with a small active parameter count but a large total
+      parameter count is competing for the same memory budget as a dense
+      model of equal total size. The promised efficiency benefit therefore
+      depends on which axis the device is constrained on. On a device that
+      is bottlenecked on raw compute, MoE should help. On a device that is
+      bottlenecked on memory, MoE may help less, or not at all, or may even
+      hurt because of the additional overhead of routing decisions. The only
+      way to resolve which regime applies to a particular device and a
+      particular model is direct measurement.
+
+      ---
+
+      Questions:
+
+      1. Which of the three axes (memory, energy, sustained performance)
+         does the passage suggest is the strongest constraint on an 8 GB edge
+         developer board, and why?
+      2. The passage argues that the practical efficiency benefit of MoE
+         depends on which axis a device is constrained on. Restate that
+         argument in two sentences for a non-technical reader.
+
+  - id: long_2
+    category: long_context
+    length: long
+    text: |
+      Read the following passage carefully, then identify the three strongest
+      arguments the author makes and the single weakest argument, and explain
+      your reasoning in a short paragraph for each.
+
+      ---
+
+      The dominant pattern in recent language-model research has been to
+      train one large model on a very general distribution and then deploy it
+      everywhere. This approach has worked well in absolute terms, but it
+      hides a tension that becomes acute as soon as the deployment target is
+      anything other than a datacenter. A general-purpose model is, by
+      construction, optimized for the average case across a wide distribution
+      of tasks. Any specific user, on any specific device, is paying for
+      capacity they do not use on most queries. In a datacenter, this is
+      acceptable because the same hardware can be re-used by another user
+      whose query needs the unused capacity. On a personal device, this
+      logic does not apply: the unused capacity sits idle, occupying memory,
+      occupying disk, drawing energy on standby, and slowing every query the
+      user does run.
+
+      A second tension involves trust. Cloud-based inference requires the
+      user to send their query to a remote server, which means the server
+      operator can in principle observe every interaction. For most queries
+      this is harmless. For queries involving health, finance, or other
+      personal contexts, it is not. The most reliable mitigation is to run
+      the model on hardware the user controls. Local inference therefore
+      shifts trust from the model provider to the device manufacturer, which
+      is a meaningfully different posture even when the model and the
+      hardware are sold by the same company. The constraints this places on
+      the model's design are direct: it must fit, it must run within an
+      acceptable latency budget, and it must do so without exhausting the
+      device's energy budget.
+
+      A third tension is one of scale. The economic argument for centralized
+      inference is that aggregating demand at the datacenter level allows
+      for much higher utilization than any one user could achieve alone. This
+      argument is correct under certain assumptions about query distribution
+      and is incorrect under others. When queries are bursty, when latency
+      requirements are tight, or when network availability is intermittent,
+      the case for centralization weakens, and a model that runs locally
+      becomes the more cost-effective option. The relevant question is not
+      whether centralization is more efficient on average but whether it is
+      more efficient under the specific demand profile a given user faces.
+
+      A fourth tension involves robustness. A centralized inference service
+      is a single point of failure: an outage at the provider takes down
+      every user simultaneously. A local model is independent: an outage at
+      one device affects only that device. For most users this difference is
+      a minor convenience, but for systems where availability is a hard
+      requirement, it is decisive.
+
+      The combined weight of these tensions does not imply that all
+      inference should be local. It implies that the question of where
+      inference should run is a policy question whose answer depends on the
+      query, the user, and the device, and that the design of the model
+      should anticipate this. A model that is structured so that it can be
+      partitioned, that can run efficiently at small scale, and that does not
+      assume access to a tightly connected cluster is better suited to the
+      world that is actually emerging than a model that assumes datacenter
+      conditions everywhere it runs. Mixture-of-Experts architectures are
+      among the most discussed candidates for this design pattern because
+      their sparse-activation property suggests they could deliver the
+      compute savings of a smaller model with the accuracy of a larger one.
+      Whether they actually deliver this benefit on devices in the wild
+      remains an empirical question.

@@ -1,0 +1,109 @@
+# configs/models.yaml
+#
+# Four GGUF models, all at Q4_K_M, used in Experiment 1.
+# Source preference order is honoured by `scripts/download_models.py`: it
+# tries the first source, falls back to the next on failure.
+#
+# Field reference:
+#   id                — short, filesystem-safe identifier used in JSONL output
+#   display_name      — human label used in tables and figures
+#   type              — "moe" or "dense"
+#   active_params_b   — billions of parameters that activate per token
+#   total_params_b    — billions of parameters in the file (== active for dense)
+#   quantization      — quant scheme used; pinned at Q4_K_M for the headline runs
+#   approx_size_gb    — disk footprint, used for the memory-footprint comparison
+#   sources           — ordered list of (repo_id, filename) on Hugging Face
+#   gpu_layers        — how many layers to offload (-ngl); 99 == "all"
+#   notes             — free text rationale for why each model is in the set;
+#                        informs how the methodology section explains each pick
+
+models:
+  - id: olmoe-1b-7b-0924-instruct-q4km
+    display_name: "OLMoE-1B-7B-0924-Instruct"
+    type: moe
+    active_params_b: 1.3
+    total_params_b: 6.9
+    quantization: Q4_K_M
+    approx_size_gb: 4.2
+    gpu_layers: 99
+    sources:
+      - repo_id: "allenai/OLMoE-1B-7B-0924-Instruct-GGUF"
+        filename: "olmoe-1b-7b-0924-instruct-q4_k_m.gguf"
+      - repo_id: "QuantFactory/OLMoE-1B-7B-0924-GGUF"
+        filename: "OLMoE-1B-7B-0924.Q4_K_M.gguf"
+    notes: >
+      Primary MoE model. Avoid the 0125-Instruct variant (documented assertion
+      errors with recent llama.cpp builds). Avoid Q4_0 (also documented
+      assertion errors). Long-prompt runs may OOM on Jetson 8GB; this is a
+      reportable finding, not a bug to work around.
+
+  - id: llama-3.2-1b-instruct-q4km
+    display_name: "Llama-3.2-1B-Instruct"
+    type: dense
+    active_params_b: 1.0
+    total_params_b: 1.0
+    quantization: Q4_K_M
+    approx_size_gb: 0.8
+    gpu_layers: 99
+    sources:
+      - repo_id: "bartowski/Llama-3.2-1B-Instruct-GGUF"
+        filename: "Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+      - repo_id: "lmstudio-community/Llama-3.2-1B-Instruct-GGUF"
+        filename: "Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+    notes: >
+      Active-parameter-match dense baseline. Closest to OLMoE's 1.3B active
+      parameters.
+
+  - id: qwen2.5-1.5b-instruct-q4km
+    display_name: "Qwen2.5-1.5B-Instruct"
+    type: dense
+    active_params_b: 1.5
+    total_params_b: 1.5
+    quantization: Q4_K_M
+    approx_size_gb: 1.0
+    gpu_layers: 99
+    sources:
+      - repo_id: "bartowski/Qwen2.5-1.5B-Instruct-GGUF"
+        filename: "Qwen2.5-1.5B-Instruct-Q4_K_M.gguf"
+      - repo_id: "Qwen/Qwen2.5-1.5B-Instruct-GGUF"
+        filename: "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+    notes: >
+      Active-parameter neighbour, different architecture family. Tests
+      whether the active-parameter trend is architecture-specific.
+
+  - id: gemma-2-2b-it-q4km
+    display_name: "Gemma-2-2B-Instruct"
+    type: dense
+    active_params_b: 2.0
+    total_params_b: 2.0
+    quantization: Q4_K_M
+    approx_size_gb: 1.6
+    gpu_layers: 99
+    sources:
+      - repo_id: "bartowski/gemma-2-2b-it-GGUF"
+        filename: "gemma-2-2b-it-Q4_K_M.gguf"
+      - repo_id: "lmstudio-community/gemma-2-2b-it-GGUF"
+        filename: "gemma-2-2b-it-Q4_K_M.gguf"
+    notes: >
+      Memory-footprint comparison anchor. Slightly larger than the other
+      dense baselines; closer to OLMoE on the memory axis without matching it.
+
+# Fallback MoE model. Used only if OLMoE cannot be loaded on the target
+# device. Listed here so the runner can be pointed at a different config
+# without code changes.
+fallback_moe:
+  id: qwen1.5-moe-a2.7b-chat-q4km
+  display_name: "Qwen1.5-MoE-A2.7B-Chat (fallback)"
+  type: moe
+  active_params_b: 2.7
+  total_params_b: 14.3
+  quantization: Q4_K_M
+  approx_size_gb: 1.7 # known-comfortable on 8GB Jetson
+  gpu_layers: 99
+  sources:
+    - repo_id: "Qwen/Qwen1.5-MoE-A2.7B-Chat-GGUF"
+      filename: "qwen1_5-moe-a2_7b-chat-q4_k_m.gguf"
+  notes: >
+    Smaller and lighter than OLMoE; used in MoE-CAP's evaluation matrix; has
+    mature llama.cpp support. Activate by passing the config directly:
+    `--models-config configs/models_fallback.yaml`.

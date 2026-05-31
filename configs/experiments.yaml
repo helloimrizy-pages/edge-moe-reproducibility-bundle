@@ -1,0 +1,97 @@
+# configs/experiments.yaml
+#
+# Defines the experiment matrix consumed by run_benchmark.py and the
+# orchestrator script. Each experiment names the prompts to run and the
+# repetitions, so a single run_benchmark.py invocation can target any subset.
+
+repetitions: 3       # three is enough as long as the coefficient of variation across reps stays below ~10%
+max_new_tokens: 256
+
+experiments:
+
+  # ---------------------------------------------------------------------
+  # Experiment 1 — MoE vs dense efficiency, both devices
+  # ---------------------------------------------------------------------
+  - name: experiment_1_efficiency
+    description: >
+      Throughput, prefill speed, and peak memory across all four models on the
+      full 12-prompt set. The headline experiment; everything else is built
+      on top of these numbers.
+    prompts:
+      - general_1
+      - general_2
+      - general_3
+      - reasoning_1
+      - reasoning_2
+      - coding_1
+      - coding_2
+      - summarization_1
+      - summarization_2
+      - instruction_1
+      - long_1
+      - long_2
+    devices: [m2, jetson]
+    repetitions: 3
+
+  # ---------------------------------------------------------------------
+  # Experiment 2 — Sequence length sensitivity
+  # ---------------------------------------------------------------------
+  - name: experiment_2_sequence_length
+    description: >
+      Same models, three carefully-chosen prompts of differing length.
+      Generated tokens are held fixed so that any latency change is
+      attributable to prompt length, not generation length.
+    prompts:
+      - general_1        # short
+      - reasoning_2      # medium
+      - long_1           # long (may OOM on Jetson for OLMoE — that is a finding)
+    devices: [m2, jetson]
+    repetitions: 3
+
+  # ---------------------------------------------------------------------
+  # Experiment 3 — Repetition stability
+  # ---------------------------------------------------------------------
+  # Implemented implicitly: every (device, model, prompt) combination is run
+  # `repetitions` times, and analyze_results.py reports mean / median / stdev /
+  # CV across repetitions.
+
+  # ---------------------------------------------------------------------
+  # Experiment 4 — Energy per token (Jetson only)
+  # ---------------------------------------------------------------------
+  # Implemented implicitly: when device == jetson, the runner spawns
+  # tegrastats for the duration of every inference call. The analysis script
+  # integrates power over the inference window to produce joules-per-token.
+
+  # ---------------------------------------------------------------------
+  # Experiment 5 — Router overhead (MoE only)
+  # ---------------------------------------------------------------------
+  # Triggered by the device profile, not by an experiment entry. Run
+  # `run_benchmark.py --device m2_patched` (or `jetson_patched`) against
+  # `experiment_1_efficiency` restricted to OLMoE; the runner reads
+  # `router_overhead: true` from the device profile and sets
+  # `LLAMA_ROUTER_OVERHEAD=1` automatically. The patched binary is built
+  # from `scripts/patches/router_overhead_b4404.patch`. The patched binary
+  # is ~14.9× slower on Metal and ~1.26× slower on CUDA, so it is used
+  # ONLY for this measurement, never for headline throughput.
+
+  # ---------------------------------------------------------------------
+  # Experiment A — CPU-thread sensitivity (M2 only)
+  # ---------------------------------------------------------------------
+  - name: experiment_a_cpu_thread_sweep
+    description: >
+      Sweep -t in {4, 6, 8, 10} on M2 to justify the headline thread choice
+      and surface MoE-vs-dense thread-optimum differences. Three prompts
+      (short / medium / long) keep the run tractable while covering the
+      length axis. Driver loops --threads-override externally; this entry
+      is just the (prompts × reps) inner shape.
+    prompts:
+      - general_1        # short
+      - reasoning_2      # medium
+      - long_1           # long
+    devices: [m2]
+    repetitions: 3
+
+# Smoke-test definition. `run_all_experiments.sh --smoke` runs this only.
+smoke:
+  prompts: [general_1]
+  repetitions: 1
