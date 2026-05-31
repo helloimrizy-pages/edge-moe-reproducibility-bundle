@@ -1,0 +1,166 @@
+diff --git a/examples/main/main.cpp b/examples/main/main.cpp
+index d0c28f317..3c5ea3b99 100644
+--- a/examples/main/main.cpp
++++ b/examples/main/main.cpp
+@@ -31,6 +31,127 @@
+ #pragma warning(disable: 4244 4267) // possible loss of data
+ #endif
+ 
++// =====================================================================
++// Router-overhead instrumentation for the MoE inference study.
++//
++// Buckets per-node compute time during graph execution into "routing"
++// vs. "expert FFN", gated by tensor names emitted by llm_build_moe_ffn()
++// in src/llama.cpp. Implemented via the public ggml scheduler eval-callback
++// hook (LLAMA_API: cb_eval / cb_eval_user_data on llama_context_params),
++// not by patching llama.cpp internals: that hook is the only API in b4404
++// that delivers a per-node post-synchronize callback, which is what we
++// need for cross-platform (Metal + CUDA) wall-clock-only attribution.
++//
++// Returning true on `ask` for every node forces the scheduler to compute
++// nodes one at a time with a synchronize between each (see
++// ggml-backend.cpp:ggml_backend_sched_compute_splits). The wall time
++// between two consecutive `ask=false` callbacks is therefore the compute
++// time of the second node alone. Slowdown is the price; we run the
++// patched binary only for OLMoE router-overhead measurement, never for
++// the headline throughput numbers.
++//
++// Enabled by `LLAMA_ROUTER_OVERHEAD=1` in the environment. Off by
++// default so the patched binary still behaves like stock llama-cli when
++// the env var is unset.
++// =====================================================================
++namespace router_overhead {
++
++struct counters {
++    int64_t t_routing_us    = 0;
++    int64_t t_expert_ffn_us = 0;
++    int64_t t_other_us      = 0;
++    int64_t t_last_us       = 0;
++    int64_t n_routing_nodes = 0;
++    int64_t n_ffn_nodes     = 0;
++    int64_t n_other_nodes   = 0;
++    bool    have_last       = false;
++};
++
++static counters g;
++
++static bool name_starts_with_any(const char * name, const char * const * tags, size_t n_tags) {
++    if (!name) return false;
++    for (size_t i = 0; i < n_tags; i++) {
++        size_t n = std::strlen(tags[i]);
++        if (std::strncmp(name, tags[i], n) == 0) {
++            return true;
++        }
++    }
++    return false;
++}
++
++// llm_build_moe_ffn() tags routing nodes with these prefixes.
++static const char * const k_routing_tags[] = {
++    "ffn_moe_logits",
++    "ffn_moe_probs",
++    "ffn_moe_argsort",
++    "ffn_moe_topk",
++    "ffn_moe_weights",
++};
++
++// Expert-FFN nodes inside llm_build_moe_ffn().
++static const char * const k_ffn_tags[] = {
++    "ffn_moe_up",
++    "ffn_moe_gate",
++    "ffn_moe_silu",
++    "ffn_moe_gelu",
++    "ffn_moe_gate_par",
++    "ffn_moe_down",
++};
++
++static bool eval_callback(struct ggml_tensor * t, bool ask, void * /*user_data*/) {
++    if (ask) {
++        return true; // observe every node so the scheduler synchronizes between them
++    }
++
++    const int64_t now_us = ggml_time_us();
++    if (g.have_last) {
++        const int64_t dt = now_us - g.t_last_us;
++        const char * name = t->name;
++        if (name_starts_with_any(name, k_routing_tags,
++                                 sizeof(k_routing_tags) / sizeof(*k_routing_tags))) {
++            g.t_routing_us += dt;
++            g.n_routing_nodes++;
++        } else if (name_starts_with_any(name, k_ffn_tags,
++                                        sizeof(k_ffn_tags) / sizeof(*k_ffn_tags))) {
++            g.t_expert_ffn_us += dt;
++            g.n_ffn_nodes++;
++        } else {
++            g.t_other_us += dt;
++            g.n_other_nodes++;
++        }
++    }
++    g.t_last_us  = now_us;
++    g.have_last  = true;
++    return true;
++}
++
++static bool enabled() {
++    const char * v = std::getenv("LLAMA_ROUTER_OVERHEAD");
++    return v != nullptr && v[0] != '\0' && std::strcmp(v, "0") != 0;
++}
++
++static void print_summary() {
++    if (g.t_routing_us == 0 && g.t_expert_ffn_us == 0) {
++        // Either disabled, or model has no MoE layers — nothing to report.
++        return;
++    }
++    const int64_t moe_total_us = g.t_routing_us + g.t_expert_ffn_us;
++    const double  routing_ms   = g.t_routing_us / 1000.0;
++    const double  ffn_ms       = g.t_expert_ffn_us / 1000.0;
++    const double  moe_ms       = moe_total_us / 1000.0;
++    const double  other_ms     = g.t_other_us / 1000.0;
++    const double  share_routing = moe_total_us > 0 ? 100.0 * (double) g.t_routing_us / (double) moe_total_us : 0.0;
++    const double  share_ffn     = moe_total_us > 0 ? 100.0 * (double) g.t_expert_ffn_us / (double) moe_total_us : 0.0;
++    LOG("\n");
++    LOG("router_overhead: routing time = %10.2f ms (%5.1f %% of MoE), expert ffn time = %10.2f ms (%5.1f %% of MoE), MoE total = %10.2f ms\n",
++        routing_ms, share_routing, ffn_ms, share_ffn, moe_ms);
++    LOG("router_overhead: routing nodes = %lld, expert ffn nodes = %lld, other nodes = %lld, other-nodes time = %.2f ms\n",
++        (long long) g.n_routing_nodes, (long long) g.n_ffn_nodes, (long long) g.n_other_nodes, other_ms);
++}
++
++}  // namespace router_overhead
++
+ static llama_context           ** g_ctx;
+ static llama_model             ** g_model;
+ static common_sampler          ** g_smpl;
+@@ -72,6 +193,7 @@ static void sigint_handler(int signo) {
+             console::cleanup();
+             LOG("\n");
+             common_perf_print(*g_ctx, *g_smpl);
++            router_overhead::print_summary();
+ 
+             // make sure all logs are flushed
+             LOG("Interrupted by user\n");
+@@ -138,6 +260,17 @@ int main(int argc, char ** argv) {
+ 
+     LOG_INF("%s: llama backend init\n", __func__);
+ 
++    // Router-overhead instrumentation (env-gated; see top of file).
++    if (router_overhead::enabled()) {
++        if (params.cb_eval == nullptr) {
++            params.cb_eval = router_overhead::eval_callback;
++            params.cb_eval_user_data = nullptr;
++            LOG_INF("%s: router_overhead instrumentation: ENABLED via LLAMA_ROUTER_OVERHEAD\n", __func__);
++        } else {
++            LOG_WRN("%s: router_overhead instrumentation requested but cb_eval is already set; skipping\n", __func__);
++        }
++    }
++
+     llama_backend_init();
+     llama_numa_init(params.numa);
+ 
+@@ -886,6 +1019,7 @@ int main(int argc, char ** argv) {
+ 
+     LOG("\n\n");
+     common_perf_print(ctx, smpl);
++    router_overhead::print_summary();
+ 
+     common_sampler_free(smpl);
+ 
