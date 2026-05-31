@@ -1,0 +1,7 @@
+device,model_id,model_display_name,stratum,n,avg_routing_ms,avg_expert_ffn_ms,avg_moe_total_ms,avg_routing_share,median_routing_share,stdev_routing_share,avg_gen_tok_s_patched
+jetson_patched,olmoe-1b-7b-0924-instruct-q4km,OLMoE-1B-7B-0924-Instruct,all,36,643.5383,6897.3258,7540.8653,0.086019,0.088231,0.006549,18.1603
+jetson_patched,olmoe-1b-7b-0924-instruct-q4km,OLMoE-1B-7B-0924-Instruct,decode-dominated (prompt <= 200 tok),30,634.9573,6534.388,7169.3467,0.088645,0.088686,0.002556,18.2983
+jetson_patched,olmoe-1b-7b-0924-instruct-q4km,OLMoE-1B-7B-0924-Instruct,prefill-heavy (prompt > 500 tok),6,686.4433,8712.015,9398.4583,0.072888,0.072396,0.003754,17.47
+m2_patched,olmoe-1b-7b-0924-instruct-q4km,OLMoE-1B-7B-0924-Instruct,all,36,2902.4286,9281.1483,12183.5772,0.295938,0.340351,0.091734,7.7103
+m2_patched,olmoe-1b-7b-0924-instruct-q4km,OLMoE-1B-7B-0924-Instruct,decode-dominated (prompt <= 200 tok),30,2871.0623,5587.2373,8458.3,0.334699,0.346546,0.027826,7.6187
+m2_patched,olmoe-1b-7b-0924-instruct-q4km,OLMoE-1B-7B-0924-Instruct,prefill-heavy (prompt > 500 tok),6,3059.26,27750.7033,30809.9633,0.102134,0.101454,0.018122,8.1683

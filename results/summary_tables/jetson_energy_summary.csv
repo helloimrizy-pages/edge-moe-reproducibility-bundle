@@ -1,0 +1,5 @@
+model_id,model_display_name,model_type,n,avg_joules_per_token,median_joules_per_token,stdev_joules_per_token,avg_power_w,peak_power_w,peak_temp_c
+gemma-2-2b-it-q4km,Gemma-2-2B-Instruct,dense,45,0.925,0.907,0.0428,11.674,12.735,55.5
+llama-3.2-1b-instruct-q4km,Llama-3.2-1B-Instruct,dense,45,0.4517,0.438,0.0515,11.3072,12.893,53.16
+qwen2.5-1.5b-instruct-q4km,Qwen2.5-1.5B-Instruct,dense,45,0.5603,0.5558,0.026,11.3161,12.3,53.34
+olmoe-1b-7b-0924-instruct-q4km,OLMoE-1B-7B-0924-Instruct,moe,45,0.963,0.8617,0.2635,8.4943,10.973,55.12

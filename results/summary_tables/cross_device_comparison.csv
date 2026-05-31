@@ -1,0 +1,5 @@
+model_id,model_display_name,model_type,llamacpp_generation_tok_s__jetson,llamacpp_generation_tok_s__m2,peak_ram_gb__jetson,peak_ram_gb__m2,wall_time_s__jetson,wall_time_s__m2
+gemma-2-2b-it-q4km,Gemma-2-2B-Instruct,dense,15.3869,59.9033,3.4317,2.0744,18.3539,4.5824
+llama-3.2-1b-instruct-q4km,Llama-3.2-1B-Instruct,dense,33.3922,127.3913,1.8491,0.9681,9.6531,2.4127
+olmoe-1b-7b-0924-instruct-q4km,OLMoE-1B-7B-0924-Instruct,moe,22.9089,114.4542,7.5161,4.4706,26.3222,8.2021
+qwen2.5-1.5b-instruct-q4km,Qwen2.5-1.5B-Instruct,dense,24.5796,88.0396,2.0817,1.1113,12.1931,3.1917
